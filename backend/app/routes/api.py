@@ -5,7 +5,10 @@ from app.schemas.document import DocumentUploadResponse
 from app.services.document_service import (
     validate_document,
     extract_pdf,
-    extract_docx
+    extract_docx,
+    extract_pptx,
+    extract_txt,
+    extract_md
 )
 
 router = APIRouter(
@@ -25,6 +28,15 @@ async def upload_document(file: UploadFile = File(...)):
 
     elif metadata["extension"] == ".docx":
         documents = await extract_docx(file)
+
+    elif metadata["extension"] == ".pptx":
+        documents = await extract_pptx(file)  
+
+    elif metadata["extension"] == ".txt":
+        documents = await extract_txt(file)     
+
+    elif metadata["extension"] == ".md":
+        documents = await extract_md(file)         
 
     print("Total documents:", len(documents))
 

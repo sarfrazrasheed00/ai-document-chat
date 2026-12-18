@@ -9,6 +9,10 @@ from pypdf import PdfReader
 from docx import Document as DocxDocument
 from starlette.concurrency import run_in_threadpool
 
+from pptx import Presentation
+
+import re
+
 from app.core.config import (
     ALLOWED_EXTENSIONS,
     MAX_FILE_SIZE,
@@ -110,3 +114,123 @@ async def extract_docx(file: UploadFile) -> list[Document]:
         return documents
 
     return await run_in_threadpool(parse_docx)
+
+
+async def extract_pptx(file: UploadFile) -> list[Document]:
+
+    await file.seek(0)
+    content = await file.read()
+
+    def parse_pptx():
+        presentation = Presentation(BytesIO(content))
+        documents = []
+
+        for index, slide in enumerate(presentation.slides):
+
+            slide_text = []
+
+            for shape in slide.shapes:
+
+                if shape.has_text_frame:
+                    text = shape.text.strip()
+
+                    if text:
+                        slide_text.append(text)
+
+            text = "\n".join(slide_text)
+
+            if not text:
+                continue
+
+            document = Document(
+                page_content=text,
+                metadata={
+                    "source": file.filename,
+                    "slide": index + 1,
+                    "total_slides": len(presentation.slides),
+                    "file_type": "pptx"
+                }
+            )
+
+            documents.append(document)
+
+        return documents
+
+    return await run_in_threadpool(parse_pptx)
+
+async def extract_txt(file: UploadFile) -> list[Document]:
+
+    await file.seek(0)
+    content = await file.read()
+
+    try:
+        text = content.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        raise HTTPException(
+            status_code=400,
+            detail="Please upload a UTF-8 encoded text file."
+        )
+
+    documents = []
+
+    for index, line in enumerate(text.splitlines()):
+
+        line = line.strip()
+
+        if not line:
+            continue
+
+        document = Document(
+            page_content=line,
+            metadata={
+                "source": file.filename,
+                "line": index + 1,
+                "file_type": "txt"
+            }
+        )
+
+        documents.append(document)
+
+    return documents
+
+async def extract_md(file: UploadFile) -> list[Document]:
+
+    await file.seek(0)
+    content = await file.read()
+
+    try:
+        text = content.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        raise HTTPException(
+            status_code=400,
+            detail="Please upload a UTF-8 encoded Markdown file."
+        )
+
+    documents = []
+    current_heading = "Introduction"
+
+    for index, line in enumerate(text.splitlines()):
+
+        line = line.strip()
+
+        if not line:
+            continue
+
+        heading_match = re.match(r"^#{1,6}\s+(.+)$", line)
+
+        if heading_match:
+            current_heading = heading_match.group(1).strip()
+
+        document = Document(
+            page_content=line,
+            metadata={
+                "source": file.filename,
+                "heading": current_heading,
+                "line": index + 1,
+                "file_type": "md"
+            }
+        )
+
+        documents.append(document)
+
+    return documents
