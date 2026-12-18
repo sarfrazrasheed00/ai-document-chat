@@ -1,6 +1,25 @@
 import { FileText, CheckCircle, Trash2 } from "lucide-react";
 
-function DocumentInfo() {
+type DocumentInfoProps = {
+  file: File;
+  onRemove: () => void;
+};
+
+function DocumentInfo({ file, onRemove }: DocumentInfoProps) {
+  const formatFileSize = (bytes: number): string => {
+    if (bytes < 1024) {
+      return `${bytes} B`;
+    }
+
+    if (bytes < 1024 * 1024) {
+      return `${(bytes / 1024).toFixed(2)} KB`;
+    }
+
+    return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+  };
+
+  const extension = file.name.split(".").pop()?.toUpperCase();
+
   return (
     <section className="document-card">
       <h3>Uploaded Document</h3>
@@ -11,12 +30,15 @@ function DocumentInfo() {
         </div>
 
         <div className="document-meta">
-          <h4>sample-document.pdf</h4>
-          <p>2.4 MB</p>
+          <h4>{file.name}</h4>
+
+          <p>
+            {formatFileSize(file.size)} · {extension}
+          </p>
 
           <span className="document-status">
             <CheckCircle size={14} />
-            Ready to chat
+            Document selected
           </span>
         </div>
 
@@ -25,6 +47,7 @@ function DocumentInfo() {
           className="remove-button"
           title="Remove document"
           aria-label="Remove document"
+          onClick={onRemove}
         >
           <Trash2 size={18} />
         </button>

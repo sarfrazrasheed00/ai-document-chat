@@ -1,29 +1,24 @@
 import { BookOpen, FileText } from "lucide-react";
+import type { SourceReference } from "../types";
 
-function SourceReferences() {
-  const sources = [
-    {
-      id: 1,
-      reference: "Page 2",
-      content: "Introduction to Retrieval-Augmented Generation.",
-    },
-    {
-      id: 2,
-      reference: "Page 5",
-      content: "Embeddings and semantic search in vector stores.",
-    },
-  ];
+type SourceReferencesProps = {
+  sources: SourceReference[];
+};
 
+function SourceReferences({ sources }: SourceReferencesProps) {
   return (
     <section className="sources-card">
       <div className="sources-heading">
         <BookOpen size={20} />
         <h3>Source References</h3>
-        <span className="source-count">{sources.length} sources</span>
+
+        <span className="source-count">
+          {sources.length} sources
+        </span>
       </div>
 
       <p className="sources-description">
-        Relevant document sections used to generate this answer.
+        Simulated source references for frontend testing.
       </p>
 
       <div className="sources-list">

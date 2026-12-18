@@ -1,30 +1,104 @@
 import { CloudUpload, FileText } from "lucide-react";
+import { useRef, useState } from "react";
+import type { DragEvent } from "react";
 
-function DocumentUpload() {
+type DocumentUploadProps = {
+  onFileSelect: (file: File) => void;
+  error: string;
+};
+
+function DocumentUpload({
+  onFileSelect,
+  error,
+}: DocumentUploadProps) {
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+    const [isDragging, setIsDragging] = useState(false);
+
+    const handleDragOver = (event: DragEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    setIsDragging(true);
+    };
+
+    const handleDragLeave = (event: DragEvent<HTMLDivElement>) => {
+    if (
+        event.relatedTarget instanceof Node &&
+        event.currentTarget.contains(event.relatedTarget)
+    ) {
+        return;
+    }
+
+    setIsDragging(false);
+    };
+
+    const handleDrop = (event: DragEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    setIsDragging(false);
+
+    const file = event.dataTransfer.files[0];
+
+    if (file) {
+        onFileSelect(file);
+    }
+    };
+
   return (
     <section className="upload-card">
       <h3>Upload Document</h3>
+
       <p className="upload-description">
         Upload a document to start asking questions.
       </p>
 
-      <div className="drop-zone">
+      <div
+        className={`drop-zone ${isDragging ? "dragging" : ""}`}
+        onDragOver={handleDragOver}
+        onDragLeave={handleDragLeave}
+        onDrop={handleDrop}
+        >
         <div className="upload-icon">
           <CloudUpload size={32} />
         </div>
 
-        <h4>Drag and drop your document here</h4>
+        <h4>
+        {isDragging
+            ? "Drop your document here"
+            : "Drag and drop your document here"}
+        </h4>
         <p>or click the button below to browse files</p>
 
-        <button type="button" className="browse-button">
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept=".pdf,.docx,.pptx,.txt,.md"
+          hidden
+          onChange={(event) => {
+            const file = event.target.files?.[0];
+
+            if (file) {
+              onFileSelect(file);
+            }
+
+            event.target.value = "";
+          }}
+        />
+
+        <button
+          type="button"
+          className="browse-button"
+          onClick={() => fileInputRef.current?.click()}
+        >
           <FileText size={18} />
           Browse Files
         </button>
 
         <span className="file-hint">
-          Supported formats: PDF, DOCX
+            Supported formats: PDF, DOCX, PPTX, TXT, MD
+            · Maximum size: 20 MB
         </span>
       </div>
+
+      {error && <p className="upload-error">{error}</p>}
     </section>
   );
 }
