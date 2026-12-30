@@ -8,6 +8,8 @@ from fastapi import HTTPException
 from app.schemas.document import DocumentQuestionRequest
 from app.services.document_store import get_document_context
 
+from app.services.llm_service import generate_answer
+
 from app.services.document_service import (
     validate_document,
     extract_pdf,
@@ -58,7 +60,7 @@ async def upload_document(file: UploadFile = File(...)):
         "total_characters": len(context)
     }
 
-@router.post("/documents/ask")
+@router.post("/ask")
 async def ask_document(request: DocumentQuestionRequest):
     context = get_document_context(request.document_id)
 
@@ -74,8 +76,10 @@ async def ask_document(request: DocumentQuestionRequest):
             detail="Question cannot be empty."
         )
 
+    answer = await generate_answer(context, request.question)
+
     return {
         "document_id": request.document_id,
         "question": request.question,
-        "total_characters": len(context)
+        "answer": answer
     }
