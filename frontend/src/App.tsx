@@ -1,12 +1,15 @@
-import type { SourceReference } from "./types";
 import Header from "./components/Header";
 import DocumentUpload from "./components/DocumentUpload";
 import DocumentInfo from "./components/DocumentInfo";
 import QuestionForm from "./components/QuestionForm";
 import AIResponse from "./components/AIResponse";
-import SourceReferences from "./components/SourceReferences";
 import Footer from "./components/Footer";
+import type { DocumentUploadResponse } from "./types";
+import { uploadDocument, askDocument } from "./services/api";
+
 import { useState } from "react";
+
+
 import "./App.css";
 
 function App() {
@@ -19,12 +22,16 @@ function App() {
   const [response, setResponse] = useState<string>("");
   const [isLoading, setIsLoading] = useState<boolean>(false);
 
-  const [sources, setSources] = useState<SourceReference[]>([]);
 
   const [questionError, setQuestionError] = useState<string>("");
 
-  const handleFileSelect = (file: File) => {
-    if (isLoading) return;
+  const [uploadedDocument, setUploadedDocument] =
+  useState<DocumentUploadResponse | null>(null);
+
+  const [isUploading, setIsUploading] = useState<boolean>(false);
+
+  const handleFileSelect = async (file: File) => {
+    if (isLoading || isUploading) return;
 
     const allowedExtensions = ["pdf", "docx", "pptx", "txt", "md"];
     const extension = file.name.split(".").pop()?.toLowerCase();
@@ -45,101 +52,72 @@ function App() {
       return;
     }
 
-    setSelectedFile(file);
+    setIsUploading(true);
+    setSelectedFile(null);
+    setUploadedDocument(null);
     setError("");
     setQuestion("");
     setResponse("");
-    setSources([]);
     setQuestionError("");
+
+    try {
+      const result = await uploadDocument(file);
+
+      setSelectedFile(file);
+      setUploadedDocument(result);
+
+    } catch (error) {
+      setError(
+        error instanceof Error
+          ? error.message
+          : "Unable to upload document."
+      );
+
+    } finally {
+      setIsUploading(false);
+    }
   };
 
   const handleRemoveFile = () => {
     
-    if (isLoading) return;
+    if (isLoading || isUploading) return;
 
     setSelectedFile(null);
+    setUploadedDocument(null);
     setError("");
     setQuestion("");
     setResponse("");
     setQuestionError("");
-    setSources([]);
   };
 
   const handleAskQuestion = async () => {
-    if (!selectedFile || !question.trim() || isLoading) {
-      return;
-    }
+  if (!uploadedDocument || !question.trim() || isLoading || isUploading) {
+    return;
+  }
 
-    setIsLoading(true);
-    setQuestionError("");
-    setResponse("");
+  setIsLoading(true);
+  setQuestionError("");
+  setResponse("");
 
-    setSources([]);
+  try {
+    const result = await askDocument({
+      document_id: uploadedDocument.document_id,
+      question: question.trim()
+    });
 
-    try {
-      await new Promise((resolve) => setTimeout(resolve, 2000));
+    setResponse(result.answer);
 
-      const mockResponse = `
-  ## Document Analysis
+  } catch (error) {
+    setQuestionError(
+      error instanceof Error
+        ? error.message
+        : "Unable to generate an answer."
+    );
 
-  **Document:** ${selectedFile.name}
-
-  **Your Question:** ${question.trim()}
-
-  This is a simulated AI response.
-
-  ### Processing Steps
-
-  - Extract document content
-  - Retrieve relevant text chunks
-  - Generate a context-based answer
-
-  Actual document analysis will be available after backend integration.
-  `;
-
-      setResponse(mockResponse);
-
-      const extension = selectedFile.name.split(".").pop()?.toLowerCase();
-
-      const referenceLabels: Record<string, string[]> = {
-        pdf: ["Page 2", "Page 5"],
-        docx: ["Paragraph 3", "Paragraph 8"],
-        pptx: ["Slide 2", "Slide 4"],
-        txt: ["Lines 1–10", "Lines 15–25"],
-        md: ["Section 1", "Section 2"],
-      };
-
-      const references = referenceLabels[extension ?? ""] ?? [
-        "Section 1",
-        "Section 2",
-      ];
-
-      const mockSources: SourceReference[] = [
-        {
-          id: 1,
-          reference: references[0],
-          content: "Sample retrieved text from the document.",
-        },
-        {
-          id: 2,
-          reference: references[1],
-          content: "Sample additional context related to the question.",
-        },
-      ];
-
-      setSources(mockSources);
-    }    
-    catch (error) {
-      console.error("Question submission failed:", error);
-
-      setQuestionError(
-        "Unable to generate an answer. Please try again."
-      );
-    }     
-    finally {
-      setIsLoading(false);
-    }
-  };
+  } finally {
+    setIsLoading(false);
+  }
+};
 
   return (
     <div className="app">
@@ -154,7 +132,12 @@ function App() {
           </p>
         </section>
 
-        <DocumentUpload onFileSelect={handleFileSelect} error={error} />
+        <DocumentUpload
+          onFileSelect={handleFileSelect}
+          error={error}
+          isUploading={isUploading}
+          disabled={isLoading || isUploading}
+        />
 
           {selectedFile && (
             <DocumentInfo
@@ -166,7 +149,7 @@ function App() {
             question={question}
             onQuestionChange={setQuestion}
             onSubmit={handleAskQuestion}
-            disabled={!selectedFile || isLoading}            
+            disabled={!uploadedDocument || isLoading || isUploading}            
           />
           {questionError && (
             <div className="question-error" role="alert">
@@ -178,10 +161,7 @@ function App() {
             response={response}
             isLoading={isLoading}
           />
-        )}
-        {!isLoading && sources.length > 0 && (
-          <SourceReferences sources={sources} />
-        )}
+        )}        
       </main>
 
       <Footer />

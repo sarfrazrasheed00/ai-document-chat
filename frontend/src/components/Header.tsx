@@ -15,7 +15,7 @@ function Header() {
           </div>
         </div>
 
-        <span className="header-tag">Powered by RAG</span>
+        <span className="header-tag">Powered by AI</span>
       </div>
     </header>
   );
