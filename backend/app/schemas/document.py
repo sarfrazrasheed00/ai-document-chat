@@ -7,3 +7,6 @@ class DocumentUploadResponse(BaseModel):
     extension: str
     size: int
     content_type: str | None
+    document_id: str
+    total_documents: int
+    total_characters: int

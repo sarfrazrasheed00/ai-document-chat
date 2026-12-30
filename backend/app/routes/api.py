@@ -2,6 +2,8 @@ from fastapi import APIRouter, UploadFile, File
 
 from app.schemas.document import DocumentUploadResponse
 
+from app.services.document_store import save_document_context
+
 from app.services.document_service import (
     validate_document,
     extract_pdf,
@@ -38,14 +40,16 @@ async def upload_document(file: UploadFile = File(...)):
     elif metadata["extension"] == ".md":
         documents = await extract_md(file)         
 
-    print("Total documents:", len(documents))
+    context = "\n\n".join(
+        document.page_content for document in documents
+    )
 
-    for document in documents:
-        print("Content:", document.page_content[:300])
-        print("Metadata:", document.metadata)
-        print("-" * 50)
+    document_id = save_document_context(context)
 
     return {
-        "message": "Document validated successfully.",
-        **metadata
+        "message": "Document processed successfully.",
+        **metadata,
+        "document_id": document_id,
+        "total_documents": len(documents),
+        "total_characters": len(context)
     }
