@@ -14,7 +14,6 @@ import "./App.css";
 
 function App() {
 
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [error, setError] = useState<string>("");
 
   const [question, setQuestion] = useState<string>("");
@@ -53,7 +52,6 @@ function App() {
     }
 
     setIsUploading(true);
-    setSelectedFile(null);
     setUploadedDocument(null);
     setError("");
     setQuestion("");
@@ -63,7 +61,6 @@ function App() {
     try {
       const result = await uploadDocument(file);
 
-      setSelectedFile(file);
       setUploadedDocument(result);
 
     } catch (error) {
@@ -82,7 +79,6 @@ function App() {
     
     if (isLoading || isUploading) return;
 
-    setSelectedFile(null);
     setUploadedDocument(null);
     setError("");
     setQuestion("");
@@ -139,9 +135,9 @@ function App() {
           disabled={isLoading || isUploading}
         />
 
-          {selectedFile && (
+          {uploadedDocument && (
             <DocumentInfo
-              file={selectedFile}
+              document={uploadedDocument}
               onRemove={handleRemoveFile}
             />
           )}

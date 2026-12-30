@@ -1,11 +1,12 @@
 import { FileText, CheckCircle, Trash2 } from "lucide-react";
+import type { DocumentUploadResponse } from "../types";
 
 type DocumentInfoProps = {
-  file: File;
+  document: DocumentUploadResponse;
   onRemove: () => void;
 };
 
-function DocumentInfo({ file, onRemove }: DocumentInfoProps) {
+function DocumentInfo({ document, onRemove }: DocumentInfoProps) {
   const formatFileSize = (bytes: number): string => {
     if (bytes < 1024) {
       return `${bytes} B`;
@@ -18,7 +19,7 @@ function DocumentInfo({ file, onRemove }: DocumentInfoProps) {
     return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
   };
 
-  const extension = file.name.split(".").pop()?.toUpperCase();
+  const extension = document.extension.replace(".", "").toUpperCase();
 
   return (
     <section className="document-card">
@@ -30,15 +31,22 @@ function DocumentInfo({ file, onRemove }: DocumentInfoProps) {
         </div>
 
         <div className="document-meta">
-          <h4>{file.name}</h4>
+          <h4>{document.filename}</h4>
 
           <p>
-            {formatFileSize(file.size)} · {extension}
+            {formatFileSize(document.size)} · {extension}
+          </p>
+
+          <p>
+            {document.total_documents}
+            {extension === "PDF" ? " Pages" : " Extracted Sections"}
+            {" · "}
+            {document.total_characters.toLocaleString()} Characters
           </p>
 
           <span className="document-status">
             <CheckCircle size={14} />
-            Document selected
+            Document processed successfully
           </span>
         </div>
 
