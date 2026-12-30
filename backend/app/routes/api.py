@@ -4,6 +4,10 @@ from app.schemas.document import DocumentUploadResponse
 
 from app.services.document_store import save_document_context
 
+from fastapi import HTTPException
+from app.schemas.document import DocumentQuestionRequest
+from app.services.document_store import get_document_context
+
 from app.services.document_service import (
     validate_document,
     extract_pdf,
@@ -51,5 +55,27 @@ async def upload_document(file: UploadFile = File(...)):
         **metadata,
         "document_id": document_id,
         "total_documents": len(documents),
+        "total_characters": len(context)
+    }
+
+@router.post("/documents/ask")
+async def ask_document(request: DocumentQuestionRequest):
+    context = get_document_context(request.document_id)
+
+    if context is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Document not found."
+        )
+
+    if not request.question.strip():
+        raise HTTPException(
+            status_code=400,
+            detail="Question cannot be empty."
+        )
+
+    return {
+        "document_id": request.document_id,
+        "question": request.question,
         "total_characters": len(context)
     }

@@ -10,3 +10,7 @@ class DocumentUploadResponse(BaseModel):
     document_id: str
     total_documents: int
     total_characters: int
+
+class DocumentQuestionRequest(BaseModel):
+    document_id: str
+    question: str    
