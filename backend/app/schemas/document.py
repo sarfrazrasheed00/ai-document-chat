@@ -13,4 +13,9 @@ class DocumentUploadResponse(BaseModel):
 
 class DocumentQuestionRequest(BaseModel):
     document_id: str
-    question: str    
+    question: str
+    
+class DocumentQuestionResponse(BaseModel):
+    document_id: str
+    question: str
+    answer: str        

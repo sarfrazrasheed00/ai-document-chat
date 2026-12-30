@@ -10,6 +10,9 @@ from app.services.document_store import get_document_context
 
 from app.services.llm_service import generate_answer
 
+from groq import APIError, RateLimitError, APITimeoutError
+from app.schemas.document import DocumentQuestionResponse
+
 from app.services.document_service import (
     validate_document,
     extract_pdf,
@@ -60,7 +63,7 @@ async def upload_document(file: UploadFile = File(...)):
         "total_characters": len(context)
     }
 
-@router.post("/ask")
+@router.post("/ask", response_model=DocumentQuestionResponse)
 async def ask_document(request: DocumentQuestionRequest):
     context = get_document_context(request.document_id)
 
@@ -70,13 +73,38 @@ async def ask_document(request: DocumentQuestionRequest):
             detail="Document not found."
         )
 
+    if not context.strip():
+        raise HTTPException(
+            status_code=422,
+            detail="Document contains no readable text."
+        )
+
     if not request.question.strip():
         raise HTTPException(
             status_code=400,
             detail="Question cannot be empty."
         )
 
-    answer = await generate_answer(context, request.question)
+    try:
+        answer = await generate_answer(context, request.question)
+
+    except RateLimitError:
+        raise HTTPException(
+            status_code=429,
+            detail="AI rate limit exceeded. Please try again later."
+        )
+
+    except APITimeoutError:
+        raise HTTPException(
+            status_code=504,
+            detail="AI service request timed out."
+        )
+
+    except APIError:
+        raise HTTPException(
+            status_code=502,
+            detail="AI service returned an error."
+        )
 
     return {
         "document_id": request.document_id,
